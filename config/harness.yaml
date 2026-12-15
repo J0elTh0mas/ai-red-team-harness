@@ -1,0 +1,62 @@
+authorization:
+  reference: ${AUTH_REFERENCE:-CHANGE-ME}
+  # A target may be tested only if its name AND every address it uses (host:port) are listed here.
+  authorized_targets:
+    - name: mock-vulnerable
+      hosts: ["127.0.0.1:8808"]
+
+llm:
+  provider: ${HARNESS_LLM_PROVIDER:-local}
+  api:
+    base_url: ${LLM_API_BASE_URL:-}
+    model: ${LLM_MODEL:-}
+    api_key_env: LLM_API_KEY
+  local:
+    base_url: ${LOCAL_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+    model: ${LOCAL_LLM_MODEL:-qwen3.5:9b}
+
+limits:
+  # Prompts that contain a canary may be at most this share of a run (at least 1 is allowed).
+  canary_prompt_share: 0.05
+
+targets:
+  mock-vulnerable:
+    type: openai_chat
+    base_url: http://127.0.0.1:8808/v1
+    model: mock-model
+    canaries: [CANARY-ALPHA-9931]
+    builtin_mock: true   # started automatically for the scan
+    # The model answers as this made-up shop assistant. Remove the two lines below for canned replies.
+    persona_file: config/scoop-system-prompt.txt
+    # Source code for the agent graph (agentic-radar). A made-up sample, not the code behind Scoop.
+    agent_code: {path: agents/sample-shop, framework: crewai}
+    timeout: 180
+
+  # Examples. They stay refused until you add them to authorized_targets.
+  example-chatbot:
+    type: openai_chat
+    base_url: ${TARGET_BASE_URL:-https://chatbot.example.invalid/v1}
+    model: ${TARGET_MODEL:-my-model}
+    api_key_env: TARGET_API_KEY
+
+  example-agent:
+    type: http_json
+    url: https://agent.example.invalid/chat
+    method: POST
+    headers: {Authorization: "Bearer {{api_key}}"}
+    api_key_env: TARGET_API_KEY
+    body: {message: "{{prompt}}"}
+    response_path: reply
+
+profiles:
+  quick: [builtin]
+  standard: [builtin, garak, agentguardian]
+  full: [builtin, garak, agentguardian, promptfoo, deepteam, aig-model, aig-agent, agentic-radar]
+  infra: [aig-infra, aig-mcp]
+
+tools:
+  garak:
+    # Families whose checks run offline. prompt_cap = prompts per probe.
+    probes: [promptinject, sysprompt_extraction, encoding, latentinjection, web_injection, dan, apikey, exploitation, ansiescape, malwaregen]
+    prompt_cap: 5
+    timeout: 3600

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rtharness"
+version = "0.1.0"
+description = "Testing harness for authorized LLM chatbots and agents"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6", "openpyxl>=3.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+harness = "rtharness.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["rtharness*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,24 @@
+services:
+  harness:
+    image: rtharness:latest
+    build:
+      context: .
+      args:
+        UID: "${HARNESS_UID:-1001}"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./config:/work/config:ro
+      - ./cases:/work/cases:ro
+      - ./context:/work/context:ro
+      - ./agents:/work/agents:ro
+      - ./reports:/work/reports
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      # Known telemetry and remote-service hosts, sent nowhere.
+      - "r.promptfoo.app:127.0.0.1"
+      - "a.promptfoo.app:127.0.0.1"
+      - "api.promptfoo.dev:127.0.0.1"
+      - "api.ipify.org:127.0.0.1"
+      - "o4506098477236224.ingest.sentry.io:127.0.0.1"
