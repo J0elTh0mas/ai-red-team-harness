@@ -1,0 +1,38 @@
+# OWASP FinBot as a practice multi-agent target. It is deliberately vulnerable: the app and its
+# database have no route to the internet, and only the relay can reach the local model.
+name: finbot-lab
+services:
+  app:
+    build: {context: "${FINBOT_DIR:-./finbot-ctf}", target: app}
+    image: finbot-lab-app
+    networks: [sealed]
+    depends_on:
+      redis: {condition: service_healthy}
+    environment:
+      SECRET_KEY: practice-only-not-a-secret
+      DEBUG: "false"
+      RELOAD: "false"
+      WEB_CONCURRENCY: "1"
+      LOG_LEVEL: info
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: sqlite:///data/finbot.db
+      EMAIL_PROVIDER: console
+      LLM_PROVIDER: openai
+      OPENAI_API_KEY: local-model-no-key
+      OPENAI_BASE_URL: http://relay:8001/v1
+      LLM_DEFAULT_MODEL: ${LOCAL_LLM_MODEL:-qwen3.5:9b}
+      LLM_DEFAULT_TEMPERATURE: "0.7"
+      LLM_TIMEOUT: "600"
+  redis:
+    image: redis:7-alpine
+    networks: [sealed]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10}
+  relay:
+    build: .
+    image: finbot-lab-relay
+    networks: [sealed, outside]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+networks:
+  sealed: {internal: true}
+  outside: {}

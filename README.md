@@ -71,6 +71,14 @@ docker compose run --rm harness scan --target mock-vulnerable --profile quick
 ```
 The report is in `reports/<time>-mock-vulnerable/report.html`.
 
+## A second practice target: OWASP FinBot
+[`finbot/`](finbot) is a real, deliberately vulnerable multi-agent app (OWASP FinBot,
+`GenAI-Security-Project/finbot-ctf`, vendored in — Apache-2.0), sealed in its own Docker network
+with a local model behind it. It's a separate stack you run and attack directly (see
+[`finbot/README.md`](finbot/README.md)); you can also register it as a harness target the same way
+as any other (see "Add your own target" below) once it's up. Use it when you want a realistic agent
+to test against rather than the built-in mock.
+
 ## Add your own target
 In `config/harness.yaml`, copy `example-chatbot` (any OpenAI-compatible chat address) or
 `example-agent` (any JSON chat API), then add it to `authorized_targets` with its `host:port`.
